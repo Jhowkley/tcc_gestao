@@ -16,23 +16,22 @@
             --border-color: #e5e7eb;
             --card-bg: #fff;
             --sidebar-width: 250px;
-            --collapsed-sidebar-width: 0;
         }
         body { 
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
             margin: 0; 
             background-color: var(--content-bg);
             height: 100vh;
+            overflow: hidden;
         }
         .app-wrapper { 
             display: flex; 
             height: 100%;
             overflow-x: hidden;
-        }
-        .app-wrapper.sidebar-collapsed .main-container {
-             margin-left: 0; 
+            position: relative;
         }
 
+        /* --- SIDEBAR --- */
         #sidebar {
             width: var(--sidebar-width);
             background-color: var(--sidebar-bg);
@@ -41,13 +40,18 @@
             flex-direction: column;
             flex-shrink: 0;
             height: 100%;
-            transition: margin-left 0.3s ease-in-out;
+            transition: transform 0.3s ease-in-out, width 0.3s ease-in-out;
             overflow-y: auto;
-            position: relative;
             z-index: 100; 
+            transform: translateX(0);
         }
-        #sidebar.collapsed { width: var(--collapsed-sidebar-width); overflow: hidden; 
-            white-space: nowrap; }
+        
+        /* Estado colapsado (Desktop) */
+        #sidebar.collapsed { 
+            transform: translateX(-100%);
+            width: 0;
+        }
+
         .sidebar-header { padding: 20px; font-size: 24px; font-weight: bold; text-align: center; }
         .sidebar-nav a {
             color: var(--sidebar-text);
@@ -64,7 +68,22 @@
         .sidebar-nav a.active { background-color: var(--primary-color); color: var(--sidebar-text-hover); }
         .sidebar-nav a i { width: 20px; text-align: center; }
 
-        .main-container {flex: 1; display: flex; flex-direction: column; transition: margin-left 0.3s ease-in-out; }
+        /* --- MAIN CONTAINER --- */
+        .main-container {
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            transition: margin-left 0.3s ease-in-out; 
+        }
+        
+        /* Ajuste para Desktop */
+        @media (min-width: 769px) {
+            #sidebar.collapsed {
+                width: 0;
+                overflow: hidden;
+            }
+        }
+
         #top-header {
             display: flex;
             align-items: center;
@@ -75,12 +94,14 @@
         }
         #sidebar-toggle { background: none; border: none; font-size: 24px; cursor: pointer; padding-right: 20px; }
         .header-title { font-size: 28px; font-weight: bold; margin-left: 20px; }
+        @media (max-width: 768px) { .header-title { font-size: 20px; } }
         .header-actions { margin-left: auto; display: flex; align-items: center; gap: 20px; }
         .user-info { text-align: right; }
         .user-info span { display: block; }
         .user-info .email { font-size: 12px; color: #6b7280; }
 
-        .main-content { flex-grow: 1; padding: 30px; overflow-y: auto; overflow-x: hidden;  }
+        .main-content { flex-grow: 1; padding: 30px; overflow-y: auto; overflow-x: hidden; }
+        @media (max-width: 768px) { .main-content { padding: 15px; } }
 
         .page-header {
             display: flex;
@@ -175,23 +196,52 @@
             font-size: 0.85em;
             font-weight: 500;
         }
-        /* #chat-toggle-button, #chatbot-container-wrapper, #chatbot-header, #chat-messages,
-           #chat-form, #chat-input, #chat-submit, .message, .user-message, .bot-message,
-           #typing-indicator, #typing-indicator .dot { display: none; } 
+
+        /* --- RESPONSIVIDADE (MOBILE - Telas até 768px) --- */
+        @media (max-width: 768px) {
+            /* A sidebar se torna um elemento fixo que se sobrepõe ao conteúdo */
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                width: var(--sidebar-width); /* Garante a largura correta ao abrir */
+                /* Começa escondida (colapsada) */
+                transform: translateX(-100%); 
+                box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+            }
+            
+            /* Quando a classe 'collapsed' é REMOVIDA (menu aberto), ela desliza para dentro */
+            #sidebar:not(.collapsed) {
+                transform: translateX(0);
+            }
+
+            /* O conteúdo principal NÃO deve ser empurrado em mobile */
+            .main-container {
+                margin-left: 0 !important;
+                width: 100%;
+            }
+            
+            /* Ajustes no botão de toggle para mobile */
+            #sidebar-toggle {
+                padding-right: 10px;
+                z-index: 101;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="app-wrapper">
-        <nav id="sidebar">
+        <nav id="sidebar"> 
             <div class="sidebar-header">Menu</div>
             <div class="sidebar-nav">
-                <a href="{% url 'dashboard' %}"><i class="fa-solid fa-house"></i> Dashboard</a>
-                <a href="{% url 'lista_vendas' %}"><i class="fa-solid fa-cart-shopping"></i> Vendas</a>
-                <a href="{% url 'lista_clientes' %}"><i class="fa-solid fa-users"></i> Clientes</a>
-                <a href="{% url 'lista_produtos' %}"><i class="fa-solid fa-box-archive"></i> Produtos</a>
-                <a href="{% url 'lista_fornecedores' %}"><i class="fa-solid fa-truck-fast"></i> Fornecedores</a>
-                <a href="{% url 'lista_contas_pagar' %}"><i class="fa-solid fa-file-invoice-dollar"></i> Contas a Pagar</a>
-                <a href="{% url 'lista_contas_receber' %}"><i class="fa-solid fa-hand-holding-dollar"></i> Contas a Receber</a>
+                <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><i class="fa-solid fa-house"></i> Dashboard</a>
+                <a href="{% url 'lista_vendas' %}" class="{% if request.resolver_match.url_name == 'lista_vendas' %}active{% endif %}"><i class="fa-solid fa-cart-shopping"></i> Vendas</a>
+                <a href="{% url 'lista_clientes' %}" class="{% if request.resolver_match.url_name == 'lista_clientes' %}active{% endif %}"><i class="fa-solid fa-users"></i> Clientes</a>
+                <a href="{% url 'lista_produtos' %}" class="{% if request.resolver_match.url_name == 'lista_produtos' %}active{% endif %}"><i class="fa-solid fa-box-archive"></i> Produtos</a>
+                <a href="{% url 'lista_fornecedores' %}" class="{% if request.resolver_match.url_name == 'lista_fornecedores' %}active{% endif %}"><i class="fa-solid fa-truck-fast"></i> Fornecedores</a>
+                <a href="{% url 'lista_contas_pagar' %}" class="{% if request.resolver_match.url_name == 'lista_contas_pagar' %}active{% endif %}"><i class="fa-solid fa-file-invoice-dollar"></i> Contas a Pagar</a>
+                <a href="{% url 'lista_contas_receber' %}" class="{% if request.resolver_match.url_name == 'lista_contas_receber' %}active{% endif %}"><i class="fa-solid fa-hand-holding-dollar"></i> Contas a Receber</a>
             </div>
         </nav>
 
@@ -200,34 +250,18 @@
                 <button id="sidebar-toggle"><i class="fa-solid fa-bars"></i></button>
                 <h1 class="header-title">
                     {% block page_title %}
-                        {% if request.resolver_match.url_name == 'dashboard' %}
-                            Dashboard
-                        {% elif request.resolver_match.url_name == 'lista_vendas' %}
-                            Vendas
-                        {% elif request.resolver_match.url_name == 'lista_clientes' %}
-                            Clientes
-                        {% elif request.resolver_match.url_name == 'lista_produtos' %}
-                            Produtos
-                        {% elif request.resolver_match.url_name == 'lista_fornecedores' %}
-                            Fornecedores
-                        {% elif request.resolver_match.url_name == 'lista_contas_pagar' %}
-                            Contas a Pagar
-                        {% elif request.resolver_match.url_name == 'lista_contas_receber' %}
-                            Contas a Receber
-                        {% else %}
-                            Menu
-                        {% endif %}
+                         {% if request.resolver_match.url_name == 'dashboard' %}Dashboard{% elif request.resolver_match.url_name == 'lista_vendas' %}Vendas{% elif request.resolver_match.url_name == 'lista_clientes' %}Clientes{% elif request.resolver_match.url_name == 'lista_produtos' %}Produtos{% elif request.resolver_match.url_name == 'lista_fornecedores' %}Fornecedores{% elif request.resolver_match.url_name == 'lista_contas_pagar' %}Contas a Pagar{% elif request.resolver_match.url_name == 'lista_contas_receber' %}Contas a Receber{% else %}Menu{% endif %}
                     {% endblock %}
                 </h1>
                 <div class="header-actions">
                     <div class="user-info">
                         {% if user.is_authenticated %}
-                        <span>{{ user.username }}</span>
-                        <span class="email">{{ user.email }}</span>
-                        <form action="{% url 'logout_view' %}" method="post" style="display: inline;">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger mt-2" style="width:auto;">Sair</button>
-                         </form>
+                            <span>{{ user.username }}</span>
+                            <span class="email">{{ user.email }}</span>
+                            <form action="{% url 'logout_view' %}" method="post" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger mt-2" style="width:auto;">Sair</button>
+                              </form>
                         {% endif %}
                     </div>
                 </div>
@@ -242,26 +276,50 @@
         // Script toggle sidebar
         const sidebar = document.getElementById('sidebar');
         const sidebarToggle = document.getElementById('sidebar-toggle');
+        const appWrapper = document.querySelector('.app-wrapper');
+
+        // Função para verificar o tamanho da tela e ajustar o estado inicial da sidebar
+        function checkScreenSize() {
+            if (window.innerWidth > 768) {
+                // Desktop: Remove a classe 'collapsed' para começar aberta
+                sidebar.classList.remove('collapsed');
+            } else {
+                // Mobile: Adiciona a classe 'collapsed' para começar fechada
+                sidebar.classList.add('collapsed');
+            }
+        }
+
+        // Executa a verificação ao carregar a página e ao redimensionar a janela
+        window.addEventListener('load', checkScreenSize);
+        window.addEventListener('resize', checkScreenSize);
+
+        // Lógica do botão de alternância
         sidebarToggle.addEventListener('click', () => {
+            // Alterna a classe 'collapsed' no sidebar
             sidebar.classList.toggle('collapsed');
         });
 
-        // Script link for navigation
+        // Fechar a sidebar automaticamente em telas pequenas ao clicar em um link do menu
+        if (window.innerWidth <= 768) {
+            const navLinks = document.querySelectorAll('.sidebar-nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    // Adiciona a classe 'collapsed' para fechar o menu
+                    sidebar.classList.add('collapsed');
+                });
+            });
+        }
+
+        // Script link for navigation (Mantido o original)
         document.addEventListener('DOMContentLoaded', function() {
             const currentPath = window.location.pathname;
             const navLinks = document.querySelectorAll('.sidebar-nav a');
-
             let bestMatch = null;
             let longestMatchLength = 0;
-
             navLinks.forEach(link => {
                 const linkHref = link.getAttribute('href');
-                if (linkHref === '#') {
-                    return; 
-                }
-
+                if (linkHref === '#') return; 
                 const linkPath = new URL(link.href).pathname;
-
                 if (currentPath.startsWith(linkPath)) {
                     if (linkPath.length > longestMatchLength) {
                         longestMatchLength = linkPath.length;
@@ -269,9 +327,7 @@
                     }
                 }
             });
-
             navLinks.forEach(link => link.classList.remove('active'));
-            
             if (bestMatch) {
                 bestMatch.classList.add('active');
             }
